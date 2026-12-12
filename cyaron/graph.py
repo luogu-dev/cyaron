@@ -607,7 +607,8 @@ class Graph:
         repeated_edges = kwargs.get("repeated_edges", True)
         loop = kwargs.get("loop", False)
         if not repeated_edges:
-            max_edge = Graph._calc_max_edge(point_count, not loop, self_loop)
+            # Without cycles, each pair can only be used in one direction.
+            max_edge = Graph._calc_max_edge(point_count, loop, self_loop)
             if edge_count > max_edge:
                 raise Exception(
                     "the number of edges of this kind of graph which has %d vertexes must be less than or equal to %d."
