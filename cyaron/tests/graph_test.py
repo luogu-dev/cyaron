@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from cyaron import Graph
 from random import randint
 
@@ -182,6 +183,19 @@ class TestGraph(unittest.TestCase):
         ):
             Graph.DAG(8, 6)
         Graph.DAG(8, 7)
+
+    def test_DAG_edge_limit(self):
+        # Stop before sampling if an impossible request passes validation.
+        with patch.object(Graph, "tree", side_effect=AssertionError):
+            with self.assertRaisesRegex(Exception, "less than or equal to 45"):
+                Graph.DAG(10, 90, repeated_edges=False)
+
+        graph = Graph.connected(3,
+                                6,
+                                directed=True,
+                                loop=True,
+                                repeated_edges=False)
+        self.assertEqual(len(list(graph.iterate_edges())), 6)
 
     def test_GraphMatrix(self):
         g = Graph(3, True)
