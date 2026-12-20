@@ -28,3 +28,8 @@ class TestString(unittest.TestCase):
         pattern = r'[0-9]+\w_.{0,9}'
         sentence = String.random_regular(pattern, limit=5)
         self.assertTrue(re.match(pattern, sentence).group() == sentence)
+
+    def test_random_regular_compiled_pattern_with_backreference(self):
+        pattern = re.compile(r'([A-Z]{2})-\1')
+        sentence = String.random_regular(pattern)
+        self.assertRegex(sentence, pattern)
