@@ -1,3 +1,4 @@
+import random
 import unittest
 from cyaron import Polygon, Vector
 
@@ -46,9 +47,30 @@ class TestPolygon(unittest.TestCase):
         self.assertEqual(poly.perimeter(), 4)
         self.assertEqual(poly.area(), 1)
 
-    def test_simple_polygon(self):
-        poly = Polygon.simple_polygon(Vector.random(300, [1000, 1000], 2))
+    def _assert_simple(self, poly, expected):
         points = poly.points
+        self.assertEqual(sorted(points), sorted(expected))
+
+        def orient(a, b, c):
+            return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+        def on_segment(a, b, p):
+            return (min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and
+                    min(a[1], b[1]) <= p[1] <= max(a[1], b[1]))
+
+        def intersects(a, b, c, d):
+            o1 = orient(a, b, c)
+            o2 = orient(a, b, d)
+            o3 = orient(c, d, a)
+            o4 = orient(c, d, b)
+            if ((o1 > 0) != (o2 > 0)) and ((o3 > 0) != (o4 > 0)) and \
+                    o1 != 0 and o2 != 0 and o3 != 0 and o4 != 0:
+                return True
+            return ((o1 == 0 and on_segment(a, b, c)) or
+                    (o2 == 0 and on_segment(a, b, d)) or
+                    (o3 == 0 and on_segment(c, d, a)) or
+                    (o4 == 0 and on_segment(c, d, b)))
+
         for i in range(0, len(points)):
             for j in range(i + 2, len(points)):
                 if j == len(points) - 1 and i == 0:
@@ -57,9 +79,28 @@ class TestPolygon(unittest.TestCase):
                 b = points[(i + 1) % len(points)]
                 c = points[j]
                 d = points[(j + 1) % len(points)]
-                prod = lambda x, y: x[0] * y[1] - x[1] * y[0]
-                t1 = prod([c[0] - a[0], c[1] - a[1]], [d[0] - a[0], d[1] - a[1]]) \
-                     * prod([c[0] - b[0], c[1] - b[1]], [d[0] - b[0], d[1] - b[1]])
-                t2 = prod([a[0] - c[0], a[1] - c[1]], [b[0] - c[0], b[1] - c[1]]) \
-                     * prod([a[0] - d[0], a[1] - d[1]], [b[0] - d[0], b[1] - d[1]])
-                self.assertFalse(t1 <= 1e-9 and t2 <= 1e-9)
+                self.assertFalse(intersects(a, b, c, d))
+
+    def test_simple_polygon(self):
+        points = Vector.random(300, [1000, 1000], 2)
+        self._assert_simple(Polygon.simple_polygon(points), points)
+
+    def test_simple_polygon_with_collinear_points(self):
+        random.seed(0)
+        points = [(0, 0), (1, 0), (2, 0), (0, 1)]
+        self._assert_simple(Polygon.simple_polygon(points), points)
+
+    def test_simple_polygon_collinear_prefix(self):
+        random.seed(1)
+        points = [(0, 0), (1, 0), (2, 0), (3, 0), (0, 1)]
+        self._assert_simple(Polygon.simple_polygon(points), points)
+
+    def test_simple_polygon_large_coordinates(self):
+        random.seed(1)
+        m = 10 ** 18
+        points = [(m, m), (m + 1, m), (m + 1, m + 1), (m, m + 1)]
+        self._assert_simple(Polygon.simple_polygon(points), points)
+
+    def test_simple_polygon_rejects_collinear_points(self):
+        with self.assertRaises(ValueError):
+            Polygon.simple_polygon([(0, 0), (1, 0), (2, 0), (3, 0)])
