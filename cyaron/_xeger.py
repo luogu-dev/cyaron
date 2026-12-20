@@ -98,8 +98,8 @@ class Xeger:
                 self._handle_state(i) for i in self.random_choice(x[1])
             ),
             "subpattern": lambda x: self._handle_group(x),
-            "assert": lambda x: "".join(self._handle_state(i) for i in x[1]),
-            "assert_not": lambda x: "",
+            "assert": lambda x: self._handle_assertion(x, negative=False),
+            "assert_not": lambda x: self._handle_assertion(x, negative=True),
             "groupref": lambda x: self._cache[x],
             "min_repeat": lambda x: self._handle_repeat(*x),
             "max_repeat": lambda x: self._handle_repeat(*x),
@@ -141,6 +141,12 @@ class Xeger:
     def _handle_state(self, state):
         opcode, value = state
         return self._cases[str(opcode).lower()](value)
+
+    def _handle_assertion(self, value, negative):
+        kind = "lookbehind" if value[0] < 0 else "lookahead"
+        if negative:
+            kind = "negative " + kind
+        raise NotImplementedError(f"{kind} assertions are not supported")
 
     def _handle_group(self, value):
         result = "".join(self._handle_state(i) for i in value[3])
