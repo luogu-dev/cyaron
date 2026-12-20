@@ -1,8 +1,9 @@
-from .consts import ALPHABET_SMALL, SENTENCE_SEPARATORS, SENTENCE_TERMINATORS, NUMBERS
-from .utils import *
-from functools import reduce
 import random
-import xeger
+from functools import reduce
+
+from ._xeger import Xeger
+from .consts import ALPHABET_SMALL, SENTENCE_SEPARATORS, SENTENCE_TERMINATORS
+from .utils import *
 
 
 class String:
@@ -113,5 +114,5 @@ class String:
         if (limit_len <= 1): limit_len = 10
         if (list_like(args)):
             pattern = random.choice(args)
-        _x = xeger.Xeger(limit=limit_len)
+        _x = Xeger(limit=limit_len)
         return _x.xeger(pattern)
