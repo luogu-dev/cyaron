@@ -1,6 +1,7 @@
-import unittest
-from cyaron import String
 import re
+import unittest
+
+from cyaron import String
 
 
 class TestString(unittest.TestCase):
@@ -25,11 +26,22 @@ class TestString(unittest.TestCase):
         String.random_paragraph(10)
 
     def test_random_regular(self):
-        pattern = r'[0-9]+\w_.{0,9}'
+        pattern = r"[0-9]+\w_.{0,9}"
         sentence = String.random_regular(pattern, limit=5)
         self.assertTrue(re.match(pattern, sentence).group() == sentence)
 
     def test_random_regular_compiled_pattern_with_backreference(self):
-        pattern = re.compile(r'([A-Z]{2})-\1')
+        pattern = re.compile(r"([A-Z]{2})-\1")
         sentence = String.random_regular(pattern)
         self.assertRegex(sentence, pattern)
+
+    def test_random_regular_rejects_lookaround(self):
+        for pattern in [
+            r"a(?=b)b",
+            r"(?!a)a",
+            r"(?<=a)b",
+            r"(?<!a)b",
+            r"(?:x(?=y)y)",
+        ]:
+            with self.assertRaises(NotImplementedError):
+                String.random_regular(pattern)
