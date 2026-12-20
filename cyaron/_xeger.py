@@ -109,12 +109,15 @@ class Xeger:
     def xeger(self, string_or_regex):
         try:
             pattern = string_or_regex.pattern
-            flags = string_or_regex.flags
+            flags = string_or_regex.flags
+
         except AttributeError:
             pattern = string_or_regex
-            flags = 0
+            flags = 0
 
-        parsed = sre_parse.parse(pattern, flags)
+
+        parsed = sre_parse.parse(pattern, flags)
+
         result = self._build_string(parsed)
         self._cache.clear()
         return result
