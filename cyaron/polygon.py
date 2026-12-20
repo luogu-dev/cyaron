@@ -1,4 +1,5 @@
 from __future__ import absolute_import
+from functools import cmp_to_key
 from .utils import *
 from .consts import *
 import random
@@ -151,31 +152,55 @@ class Polygon:
         return pa + pb
 
     # generate simple polygon from given points (int[2] or float[2])
-    # O(nlogn)~O(n^2)
+    # O(nlogn)
     @staticmethod
     def simple_polygon(points):
         if not list_like(points):
             raise Exception("source point is not a list")
-        random.shuffle(points)
         if len(points) <= 3:
             return Polygon(points)
-        # divide by points[0], points[1]
-        divide_line = [
-            points[1][1] - points[0][1], points[0][0] - points[1][0],
-            -points[0][0] * points[1][1] + points[0][1] * points[1][0]
-        ]
-        s = [[], []]
-        s[0].append(points[0])
-        s[0].append(points[1])
-        s[1].append(points[1])
-        s[1].append(points[0])
-        for i in range(2, len(points)):
-            pt = (divide_line[0] * points[i][0] +
-                  divide_line[1] * points[i][1] + divide_line[2] >= 0)
-            s[pt].append(points[i])
-        pa = Polygon.__conquer(s[0])
-        pb = Polygon.__conquer(s[1])
-        pa.pop(0)
-        pb.pop(0)
-        poly = Polygon(pa + pb)
-        return poly
+
+        # Sort by angle around the centroid. Work with coordinates scaled by
+        # n so integer points keep exact comparisons even at large magnitudes.
+        n = len(points)
+        center_x = sum(point[0] for point in points)
+        center_y = sum(point[1] for point in points)
+
+        def relative(point):
+            return (point[0] * n - center_x, point[1] * n - center_y)
+
+        def half(vector):
+            x, y = vector
+            return 0 if y > 0 or (y == 0 and x > 0) else 1
+
+        def compare(a, b):
+            va = relative(a)
+            vb = relative(b)
+            if va == (0, 0) or vb == (0, 0):
+                if va == vb:
+                    return 0
+                return -1 if va == (0, 0) else 1
+            ha = half(va)
+            hb = half(vb)
+            if ha != hb:
+                return -1 if ha < hb else 1
+            cross = va[0] * vb[1] - va[1] * vb[0]
+            if cross != 0:
+                return -1 if cross > 0 else 1
+            da = va[0] * va[0] + va[1] * va[1]
+            db = vb[0] * vb[0] + vb[1] * vb[1]
+            if da < db:
+                return -1
+            if da > db:
+                return 1
+            return 0
+
+        ordered = sorted(points, key=cmp_to_key(compare))
+        vectors = [relative(point) for point in ordered]
+        base = next((vector for vector in vectors if vector != (0, 0)), None)
+        if base is None or all(
+                base[0] * vector[1] - base[1] * vector[0] == 0
+                for vector in vectors):
+            raise ValueError(
+                "simple_polygon requires points that are not all collinear")
+        return Polygon(ordered)
