@@ -27,6 +27,7 @@ class IO:
         *,
         disable_output: bool = False,
         make_dirs: bool = False,
+        newline: str = "\n",
     ) -> None:
         ...
 
@@ -40,6 +41,7 @@ class IO:
         output_suffix: str = ".out",
         disable_output: bool = False,
         make_dirs: bool = False,
+        newline: str = "\n",
     ) -> None:
         ...
 
@@ -53,6 +55,7 @@ class IO:
         output_suffix: str = ".out",
         disable_output: bool = False,
         make_dirs: bool = False,
+        newline: str = "\n",
     ):
         """
         Args:
@@ -68,6 +71,9 @@ class IO:
             output_suffix (optional): the suffix of the output file. Defaults to '.out'.
             disable_output (optional): set to True to disable output file. Defaults to False.
             make_dirs (optional): set to True to create dir if path is not found. Defaults to False.
+            newline (optional): LF ("\\n", the default) or CRLF ("\\r\\n") for
+                files opened by IO. Existing file objects keep their own newline
+                settings. Use "\\n" in text and let the file handle translation.
         Examples:
             >>> IO("a","b")
             # create input file "a" and output file "b"
@@ -103,6 +109,9 @@ class IO:
                 self.__escape_format(output_suffix))
         self.input_filename, self.output_filename = None, None
         self.__input_temp, self.__output_temp = False, False
+        if newline not in ("\n", "\r\n"):
+            raise ValueError("newline must be LF or CRLF")
+        self._newline = newline
         self.__init_file(input_file, data_id, "i", make_dirs)
         if not disable_output:
             self.__init_file(output_file, data_id, "o", make_dirs)
@@ -126,7 +135,7 @@ class IO:
         elif isinstance(f, int):
             # consider ``f`` as a file descor
             self.__init_file(
-                open(f, "w+", encoding="utf-8", newline="\n"),
+                open(f, "w+", encoding="utf-8", newline=self._newline),
                 data_id,
                 file_type,
                 make_dirs,
@@ -152,7 +161,7 @@ class IO:
             else:
                 self.output_filename = filename
             self.__init_file(
-                open(filename, "w+", newline="\n", encoding="utf-8"),
+                open(filename, "w+", newline=self._newline, encoding="utf-8"),
                 data_id,
                 file_type,
                 make_dirs,
@@ -286,7 +295,8 @@ class IO:
             shell_cmd: the command to run, usually the std program.
             time_limit: the time limit (seconds) of the command to run.
                 None means infinity. Defaults to None.
-            replace_EOL: Set whether to replace the end-of-line sequence with `'\\n'`.
+            replace_EOL: Normalize line endings to the configured newline.
+                Set to False to keep the program's raw output bytes.
                 Defaults to True.
         """
         if self.output_file is None:
