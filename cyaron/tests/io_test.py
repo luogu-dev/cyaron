@@ -23,6 +23,34 @@ class TestIO(unittest.TestCase):
         except:
             pass
 
+    def test_line_endings(self):
+        for options, ending in [({}, b"\n"), ({"newline": "\n"}, b"\n"),
+                                ({"newline": "\r\n"}, b"\r\n")]:
+            with self.subTest(options=options):
+                with IO(file_prefix="lines", **options) as io:
+                    io.input_writeln(1, 2)
+                    io.input_writeln(3)
+                    io.output_writeln("a\nb")
+                with open("lines.in", "rb") as f:
+                    self.assertEqual(f.read(), ending.join([b"1 2", b"3", b""]))
+                with open("lines.out", "rb") as f:
+                    self.assertEqual(f.read(), ending.join([b"a", b"b", b""]))
+
+    def test_temporary_files_with_crlf(self):
+        with IO(newline="\r\n") as io:
+            io.input_writeln(42)
+            io.flush_buffer()
+            with open(io.input_filename, "rb") as f:
+                self.assertEqual(f.read(), b"42\r\n")
+
+    def test_invalid_newline_preserves_existing_file(self):
+        with open("existing.in", "wb") as f:
+            f.write(b"data")
+        with self.assertRaises(ValueError):
+            IO(input_file="existing.in", newline="invalid")
+        with open("existing.in", "rb") as f:
+            self.assertEqual(f.read(), b"data")
+
     def test_create_files_simple(self):
         with captured_output() as (out, err):
             IO("test_simple.in", "test_simple.out")
@@ -75,6 +103,19 @@ class TestIO(unittest.TestCase):
         with open("test_gen.out", "rb") as f:
             output = f.read()
         self.assertEqual(output, b"233\n")
+
+    def test_output_gen_with_crlf(self):
+        with IO("test.in", "test.out", newline="\r\n") as io:
+            io.output_gen("echo 233")
+        with open("test.out", "rb") as f:
+            self.assertEqual(f.read(), b"233\r\n")
+
+    def test_existing_file_keeps_its_newline(self):
+        with open("stream.in", "w+", newline="\n") as stream:
+            with IO(input_file=stream, newline="\r\n") as io:
+                io.input_writeln(42)
+        with open("stream.in", "rb") as f:
+            self.assertEqual(f.read(), b"42\n")
 
     def test_output_gen_time_limit_exceeded(self):
         with captured_output():
