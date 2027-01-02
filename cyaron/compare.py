@@ -99,7 +99,7 @@ class Compare:
             cls.__compare_two(file_name, content, std, grader)
 
         if job_pool is not None:
-            job_pool.map(do, files)
+            list(job_pool.map(do, files))
         else:
             [x for x in map(do, files)]
 
@@ -212,6 +212,6 @@ class Compare:
             cls.__compare_two(program_name, content, std, grader)
 
         if job_pool is not None:
-            job_pool.map(do, programs)
+            list(job_pool.map(do, programs))
         else:
             [x for x in map(do, programs)]

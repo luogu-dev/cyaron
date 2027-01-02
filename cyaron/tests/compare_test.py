@@ -156,6 +156,24 @@ class TestCompare(unittest.TestCase):
             for io in ios:
                 io.close()
 
+    def test_concurrent_output_incorrect(self):
+        with IO() as std, IO() as wrong:
+            std.output_writeln("1")
+            wrong.output_writeln("2")
+
+            with self.assertRaises(CompareMismatch):
+                Compare.output(wrong, std=std, max_workers=1)
+
+    def test_concurrent_program_incorrect(self):
+        with IO() as test:
+            test.output_writeln("1")
+
+            with self.assertRaises(CompareMismatch):
+                Compare.program((sys.executable, '-c', 'print(2)'),
+                                input=test,
+                                std=test,
+                                max_workers=1)
+
     def test_timeout(self):
         if sys.version_info >= (3, 3):
             with IO() as test:
